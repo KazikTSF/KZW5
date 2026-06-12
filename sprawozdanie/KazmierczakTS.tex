@@ -1,0 +1,164 @@
+\documentclass[a4paper,12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[polish]{babel}
+\usepackage{polski}
+\usepackage{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{pgfplots}
+\usepackage{subcaption}
+
+\pgfplotsset{compat=1.18}
+\geometry{top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm}
+
+\title{Sprawozdanie: Badanie efektywności metaheurystyki Tabu Search w problemie szeregowania zadań Flow Shop}
+\author{Twój Autor}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+% --- WSTĘP ---
+\section{Wstęp}
+Algorytm Przeszukiwania z Zabronieniami (ang. \textit{Tabu Search}, TS) jest oparty na przeszukiwaniu lokalnym. Głównym mechanizmem chroniącym algorytm przed utknięciem w minimach lokalnych jest pamięć krótkotrwała (lista tabu). Blokuje ona ruchy powrotne na określoną liczbę iteracji. Dzięki temu proces optymalizacji może zaakceptować czasowe pogorszenie funkcji celu, co umożliwia skuteczne opuszczenie lokalnego zagłębienia i dalszą eksplorację przestrzeni rozwiązań.
+
+% --- DOKUMENTACJA ---
+\section{Dokumentacja}
+Implementacja algorytmu została wykonana w środowisku Python z wykorzystaniem biblioteki \texttt{Numba}. Zastosowanie kompilacji JIT (\textit{Just-In-Time}) pozwoliło na przeniesienie operacji niskopoziomowych bezpośrednio do kodu maszynowego.
+Kod źródłowy znajduje się na platformie GitHub pod adresem: \url{
+
+% --- BADANIA ---
+\section{Badania}
+Eksperymenty przeprowadzono dla stałego budżetu czasowego wynoszącego 1.0 sekundy na każdą instancję testową. Poniżej przedstawiono analizę dynamiki pracy algorytmu dla nowo skonfigurowanych, wielkoskalowych wymiarów problemu.
+
+\subsection{Analiza przebiegów zbieżności dla instancji 60 i 80 zadań}
+Rysunek \ref{fig:ts_60_80} przedstawia zachowanie funkcji celu dla pierwszej grupy problemów o dużej złożoności.
+
+\begin{figure}[htbp]
+    \begin{subfigure}{0.5\textwidth}
+        \centering
+        \begin{tikzpicture}
+            \begin{axis}[
+                width=\textwidth, height=6cm,
+                xlabel={Numer iteracji}, ylabel={$C_{max}$},
+                grid=both, title={Instancja: 60 zadań}
+            ]
+            \addplot[color=gray, opacity=0.5, mark=none] table [x=iteration, y=current_cmax, col sep=comma] {ts_iterations_data60.csv};
+            \addplot[color=blue, thick, mark=none] table [x=iteration, y=best_cmax, col sep=comma] {ts_iterations_data60.csv};
+            \end{axis}
+        \end{tikzpicture}
+    \end{subfigure}
+    \begin{subfigure}{0.5\textwidth}
+        \centering
+        \begin{tikzpicture}
+            \begin{axis}[
+                width=\textwidth, height=6cm,
+                xlabel={Numer iteracji}, ylabel={$C_{max}$},
+                grid=both, title={Instancja: 80 zadań}
+            ]
+            \addplot[color=gray, opacity=0.5, mark=none] table [x=iteration, y=current_cmax, col sep=comma] {ts_iterations_data80.csv};
+            \addplot[color=blue, thick, mark=none] table [x=iteration, y=best_cmax, col sep=comma] {ts_iterations_data80.csv};
+            \end{axis}
+        \end{tikzpicture}
+    \end{subfigure}
+    \caption{Zbieżność algorytmu Tabu Search dla instancji 60 i 80 zadań (szara linia: wartość chwilowa, niebieska linia: najlepszy wynik).}
+    \label{fig:ts_60_80}
+\end{figure}
+
+Na wykresie dla 60 zadań algorytm wykazuje jeszcze relatywnie wysoką dynamikę eksploracji. Niebieska linia reprezentująca najlepsze rozwiązanie schodzi wyraźną ścieżką sekwencyjnych usprawnień. Szara chmura wartości chwilowych charakteryzuje się ciągłymi fluktuacjami. Świadczy to o tym, że lista tabu skutecznie zmusza algorytm do opuszczania odnalezionych minimów i wspinania się na gorsze stany w celu odnajdywania nowych nisz w przestrzeni rozwiązań.
+
+Dla instancji o rozmiarze 80 zadań zauważalne jest wyraźne spowolnienie tempa wykonywania pętli. Liczba zarejestrowanych kroków w oknie 1.0 sekundy drastycznie spada. Otoczenie typu \textit{Insert} generuje dla $n=80$ aż $80 \times 79 = 6320$ sąsiednich permutacji, z których każda musi przejść procedurę wyznaczenia harmonogramu. Przebieg linii \textit{best\_cmax} traci swoją płynność, przybierając postać wydłużonych, rzadkich schodków.
+
+\subsection{Analiza przebiegów zbieżności dla instancji 100 i 120 zadań}
+Rysunek \ref{fig:ts_100_120} prezentuje dynamikę optymalizacji dla instancji o charakterze ekstremalnym, gdzie ograniczenie czasowe dominuje nad procesem poszukiwań.
+
+\begin{figure}[htbp]
+    \begin{subfigure}{0.5\textwidth}
+        \centering
+        \begin{tikzpicture}
+            \begin{axis}[
+                width=\textwidth, height=6cm,
+                xlabel={Numer iteracji}, ylabel={$C_{max}$},
+                grid=both, title={Instancja: 100 zadań}
+            ]
+            \addplot[color=gray, opacity=0.5, mark=none] table [x=iteration, y=current_cmax, col sep=comma] {ts_iterations_data100.csv};
+            \addplot[color=blue, thick, mark=none] table [x=iteration, y=best_cmax, col sep=comma] {ts_iterations_data100.csv};
+            \end{axis}
+        \end{tikzpicture}
+    \end{subfigure}
+    \begin{subfigure}{0.5\textwidth}
+        \centering
+        \begin{tikzpicture}
+            \begin{axis}[
+                width=\textwidth, height=6cm,
+                xlabel={Numer iteracji}, ylabel={$C_{max}$},
+                grid=both, title={Instancja: 120 zadań}
+            ]
+            \addplot[color=gray, opacity=0.5, mark=none] table [x=iteration, y=current_cmax, col sep=comma] {ts_iterations_data120.csv};
+            \addplot[color=blue, thick, mark=none] table [x=iteration, y=best_cmax, col sep=comma] {ts_iterations_data120.csv};
+            \end{axis}
+        \end{tikzpicture}
+    \end{subfigure}
+    \caption{Zbieżność algorytmu Tabu Search dla ekstremalnej skali problemu (100 i 120 zadań).}
+    \label{fig:ts_100_120}
+\end{figure}
+
+Wizualna analiza wykresów dla rozmiarów 100 i 120 zadań ujawnia całkowitą zmianę profilu pracy metaheurystyki. Liczba wykonanych iteracji zostaje zredukowana do absolutnego minimum. Dla instancji $n=120$ pojedynczy krok algorytmu wymaga przeszukania aż $120 \times 119 = 14\,280$ kombinacji. Sprawia to, że w ciągu sekundy algorytm jest w stanie wykonać zaledwie kilkadziesiąt pełnych cykli sąsiedztwa.
+
+Wskutek tego ograniczenia, niebieska linia \textit{best\_cmax} dla 120 zadań nie ma fizycznej możliwości osiągnięcia płaskiej asymptoty konwergencji. Proces optymalizacji zostaje brutalnie przerwany przez strażnika czasu w fazie początkowego, niemal liniowego schodzenia. Szara linia wartości chwilowych nie tworzy już rozproszonej "chmury", lecz układa się w zwartą, wąską ścieżkę. Oznacza to, że z powodu braku czasu algorytm nie jest w stanie wykonać głębokiej eksploracji i ucieczki do odległych basenów atrakcji, operując jedynie w bezpośrednim sąsiedztwie rozwiązania startowego.
+
+\subsection{Zbiorcze porównanie efektywności}
+Rysunek \ref{fig:global_comparison} przedstawia końcową jakość wyznaczonych harmonogramów ($C_{max}$) uzyskaną przez Tabu Search oraz referencyjny algorytm Simulated Annealing dla nowo zdefiniowanego profilu badań.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis} [
+            ybar,
+            enlargelimits=0.15,
+            legend style={at={(0.5,-0.15)}, anchor=north, legend columns=-1},
+            ylabel={Finalna wartość $C_{max}$},
+            symbolic x coords={data60, data80, data100, data120},
+            xtick=data,
+            nodes near coords,
+            nodes near coords align={vertical},
+            width=0.85\textwidth, height=7cm,
+            title={Porównanie efektywności algorytmów na wielką skalę}
+        ]
+        \addplot table[x=dataset, y=sa_best_cmax, col sep=comma] {comparison_summary.csv};
+        \addplot table[x=dataset, y=ts_best_cmax, col sep=comma] {comparison_summary.csv};
+        \legend{Simulated Annealing, Tabu Search}
+        \end{axis}
+    \end{tikzpicture}
+    \caption{Zbiorcze zestawienie jakości rozwiązań dla analizowanych metaheurystyk.}
+    \label{fig:global_comparison}
+\end{figure}
+
+Wizualizacja słupkowa jednoznacznie pokazuje, że we wszystkich badanych punktach (od 60 do 120 zadań) algorytm Simulated Annealing osiąga niższe (czyli lepsze) wartości wskaźnika $C_{max}$ niż Tabu Search. Różnica ta staje się coraz bardziej widoczna wraz z przesuwaniem się struktur w stronę instancji \texttt{data120}.
+
+% --- WNIOSKI ---
+\section{Wnioski}
+Na podstawie przeprowadzonej analizy wizualnej nowych wykresów sformułowano następujące wnioski końcowe:
+\begin{enumerate}
+    \item \textbf{Zderzenie ze ścianą złożoności obliczeniowej:} Zmiana konfiguracji testowej na przedział $[60-120]$ zadań dobitnie obnażyła największą słabość algorytmu Tabu Search z pełnym przeglądem otoczenia. Kwadratowy wzrost rozmiaru sąsiedztwa ($O(n^2)$) przy jednoczesnym liniowym obciążeniu funkcji kosztu powoduje gwałtowny spadek liczby iteracji, co uniemożliwia pełne zbiegnięcie algorytmu w krótkim horyzoncie czasowym.
+    \item \textbf{Przewaga metod probabilistycznych w wielkiej skali:} Wykres porównawczy udowadnia wyższość algorytmu Simulated Annealing w zadanych warunkach. Rezygnacja z deterministycznego przeszukiwania całego otoczenia na rzecz punktowego próbkowania losowego pozwala SA na wykonanie milionów operacji. Daje to znacznie większe szanse na skuteczną optymalizację w sztywnym oknie 1.0 sekundy.
+    \item \textbf{Rekomendacja modyfikacji TS:} Aby algorytm Tabu Search mógł skutecznie rywalizować w przedziałach wielkościowych $n \ge 100$, konieczna jest rezygnacja z pełnego przeglądu otoczenia. Należy wdrożyć mechanizm przeszukiwania próbkowanego (ang. \textit{sampled neighborhood}) lub ograniczyć analizę do losowego podzbioru sąsiadów (np. o rozmiarze $O(n)$), co przywróci maszynie TS odpowiednią dynamikę kroku procesora.
+\end{enumerate}
+
+% --- LITERATURA ---
+\section{Literatura}
+\begin{thebibliography}{9}
+\bibitem{glover1}
+F. Glover, \textit{Tabu Search — Part I}, ORSA Journal on Computing, vol. 1, no. 3, pp. 190-206, 1989.
+\bibitem{taillard}
+E. Taillard, \textit{Benchmarks for shop scheduling problems}, European Journal of Operational Research, vol. 64, no. 2, pp. 278-285, 1993.
+\bibitem{papadimitriou}
+C. H. Papadimitriou, K. Steiglitz, \textit{Combinatorial Optimization: Algorithms and Complexity}, Prentice-Hall, 1982.
+\end{thebibliography}
+
+\end{document}
