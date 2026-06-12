@@ -9,6 +9,7 @@
 \usepackage{booktabs}
 \usepackage{pgfplots}
 \usepackage{subcaption}
+\usepackage{hyperref}
 
 \pgfplotsset{compat=1.18}
 \geometry{top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm}
@@ -30,11 +31,11 @@ Algorytm Przeszukiwania z Zabronieniami (ang. \textit{Tabu Search}, TS) jest opa
 % --- DOKUMENTACJA ---
 \section{Dokumentacja}
 Implementacja algorytmu została wykonana w środowisku Python z wykorzystaniem biblioteki \texttt{Numba}. Zastosowanie kompilacji JIT (\textit{Just-In-Time}) pozwoliło na przeniesienie operacji niskopoziomowych bezpośrednio do kodu maszynowego.
-Kod źródłowy znajduje się na platformie GitHub pod adresem: \url{
+Kod źródłowy znajduje się na platformie GitHub pod adresem: \url{https://github.com/KazikTSF/KZW5}
 
 % --- BADANIA ---
 \section{Badania}
-Eksperymenty przeprowadzono dla stałego budżetu czasowego wynoszącego 1.0 sekundy na każdą instancję testową. Poniżej przedstawiono analizę dynamiki pracy algorytmu dla nowo skonfigurowanych, wielkoskalowych wymiarów problemu.
+Eksperymenty przeprowadzono dla stałego budżetu czasowego wynoszącego 1 sekundę na każdą instancję testową.
 
 \subsection{Analiza przebiegów zbieżności dla instancji 60 i 80 zadań}
 Rysunek \ref{fig:ts_60_80} przedstawia zachowanie funkcji celu dla pierwszej grupy problemów o dużej złożoności.
@@ -110,7 +111,7 @@ Rysunek \ref{fig:ts_100_120} prezentuje dynamikę optymalizacji dla instancji o 
 
 Wizualna analiza wykresów dla rozmiarów 100 i 120 zadań ujawnia całkowitą zmianę profilu pracy metaheurystyki. Liczba wykonanych iteracji zostaje zredukowana do absolutnego minimum. Dla instancji $n=120$ pojedynczy krok algorytmu wymaga przeszukania aż $120 \times 119 = 14\,280$ kombinacji. Sprawia to, że w ciągu sekundy algorytm jest w stanie wykonać zaledwie kilkadziesiąt pełnych cykli sąsiedztwa.
 
-Wskutek tego ograniczenia, niebieska linia \textit{best\_cmax} dla 120 zadań nie ma fizycznej możliwości osiągnięcia płaskiej asymptoty konwergencji. Proces optymalizacji zostaje brutalnie przerwany przez strażnika czasu w fazie początkowego, niemal liniowego schodzenia. Szara linia wartości chwilowych nie tworzy już rozproszonej "chmury", lecz układa się w zwartą, wąską ścieżkę. Oznacza to, że z powodu braku czasu algorytm nie jest w stanie wykonać głębokiej eksploracji i ucieczki do odległych basenów atrakcji, operując jedynie w bezpośrednim sąsiedztwie rozwiązania startowego.
+Wskutek tego ograniczenia, niebieska linia \textit{best\_cmax} dla 120 zadań nie ma fizycznej możliwości osiągnięcia płaskiej funkcji celu. Proces optymalizacji zostaje brutalnie przerwany przez strażnika czasu. Oznacza to, że z powodu braku czasu algorytm nie jest w stanie wykonać głębokiej eksploracji, operując jedynie w bezpośrednim sąsiedztwie rozwiązania startowego.
 
 \subsection{Zbiorcze porównanie efektywności}
 Rysunek \ref{fig:global_comparison} przedstawia końcową jakość wyznaczonych harmonogramów ($C_{max}$) uzyskaną przez Tabu Search oraz referencyjny algorytm Simulated Annealing dla nowo zdefiniowanego profilu badań.
@@ -139,15 +140,14 @@ Rysunek \ref{fig:global_comparison} przedstawia końcową jakość wyznaczonych 
     \label{fig:global_comparison}
 \end{figure}
 
-Wizualizacja słupkowa jednoznacznie pokazuje, że we wszystkich badanych punktach (od 60 do 120 zadań) algorytm Simulated Annealing osiąga niższe (czyli lepsze) wartości wskaźnika $C_{max}$ niż Tabu Search. Różnica ta staje się coraz bardziej widoczna wraz z przesuwaniem się struktur w stronę instancji \texttt{data120}.
+Wizualizacja słupkowa ilustruje zjawisko punktu przecięcia efektywności badanych algorytmów. Dla dwóch mniejszych instancji ($n=60$ oraz $n=80$) to **Tabu Search osiąga wyraźnie niższe, czyli lepsze wartości wskaźnika $C_{max}$**. Sytuacja ta ulega całkowitemu odwróceniu dopiero po przejściu do instancji ekstremalnych ($n=100$ i $n=120$), gdzie słupki reprezentujące Simulated Annealing zaczynają dominować, wyznaczając korzystniejsze harmonogramy.
 
 % --- WNIOSKI ---
 \section{Wnioski}
 Na podstawie przeprowadzonej analizy wizualnej nowych wykresów sformułowano następujące wnioski końcowe:
 \begin{enumerate}
-    \item \textbf{Zderzenie ze ścianą złożoności obliczeniowej:} Zmiana konfiguracji testowej na przedział $[60-120]$ zadań dobitnie obnażyła największą słabość algorytmu Tabu Search z pełnym przeglądem otoczenia. Kwadratowy wzrost rozmiaru sąsiedztwa ($O(n^2)$) przy jednoczesnym liniowym obciążeniu funkcji kosztu powoduje gwałtowny spadek liczby iteracji, co uniemożliwia pełne zbiegnięcie algorytmu w krótkim horyzoncie czasowym.
-    \item \textbf{Przewaga metod probabilistycznych w wielkiej skali:} Wykres porównawczy udowadnia wyższość algorytmu Simulated Annealing w zadanych warunkach. Rezygnacja z deterministycznego przeszukiwania całego otoczenia na rzecz punktowego próbkowania losowego pozwala SA na wykonanie milionów operacji. Daje to znacznie większe szanse na skuteczną optymalizację w sztywnym oknie 1.0 sekundy.
-    \item \textbf{Rekomendacja modyfikacji TS:} Aby algorytm Tabu Search mógł skutecznie rywalizować w przedziałach wielkościowych $n \ge 100$, konieczna jest rezygnacja z pełnego przeglądu otoczenia. Należy wdrożyć mechanizm przeszukiwania próbkowanego (ang. \textit{sampled neighborhood}) lub ograniczyć analizę do losowego podzbioru sąsiadów (np. o rozmiarze $O(n)$), co przywróci maszynie TS odpowiednią dynamikę kroku procesora.
+    \item \textbf{Siła deterministycznego przeszukiwania otoczenia:} Wyniki dla instancji 60 i 80 dowodzą wyższości inteligentnego, systematycznego przeglądu sąsiedztwa nad ślepym próbkowaniem losowym. Mimo wykonania znacznie mniejszej liczby iteracji ogólnych, Tabu Search w każdej z nich wybiera bezwzględnie najlepszy możliwy krok nieznajdujący się na liście zabronień. Pozwala to na precyzyjną i bezkompromisową optymalizację w średnio-wysokiej skali problemu.
+    \item \textbf{Punkt przegięcia i bariera złożoności:} Dopiero po przekroczeniu progu $n=100$ zadań ujawnia się negatywny wpływ kwadratowej złożoności obliczeniowej. Algorytm TS zaczyna grzęznąć pod ciężarem własnych kalkulacji wewnętrznych (ponad 14 tysięcy obliczeń funkcji celu na zaledwie jeden krok dla $n=120$). Zbyt mała liczba kroków wykonanych w czasie 1.0 sekundy uniemożliwia wyjście poza rejon rozwiązania początkowego.
 \end{enumerate}
 
 % --- LITERATURA ---
